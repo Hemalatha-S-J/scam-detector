@@ -3,27 +3,45 @@ import streamlit as st, joblib, sqlite3, html
 st.set_page_config(page_title="Scam Shield", page_icon="🛡️")
 
 st.markdown("""<style>
-.stApp {background: linear-gradient(135deg, #1b0b3a, #06283d);}
+.stApp {background: radial-gradient(ellipse at top, #13234a, #050a18 70%);}
 [data-testid="stHeader"] {background: transparent;}
-.stApp p, .stApp label, .stApp h3 {color: #eef2ff !important;}
-.title {text-align: center; font-size: 36px; font-weight: 900; color: white; text-shadow: 3px 3px #7c3aed, 6px 6px #0008;}
-.scene {perspective: 1000px; display: flex; justify-content: center; margin: 20px 0;}
-.phone {width: 290px; height: 500px; background: #0b1020; border: 10px solid #222a44; border-radius: 42px; box-shadow: 18px 24px 45px #000b, inset 0 0 0 2px #6d7cff; transform: rotateY(-16deg) rotateX(6deg); transition: 0.6s; overflow: hidden; display: flex; flex-direction: column;}
-.phone:hover {transform: rotateY(0) rotateX(0) scale(1.03);}
-.top {background: #1f2a55; color: white; text-align: center; padding: 14px; font-weight: 700;}
-.chat {flex: 1; padding: 14px; position: relative;}
-.bubble {background: #26315f; color: white; padding: 12px; border-radius: 18px 18px 18px 4px; margin-bottom: 12px; font-size: 14px; max-height: 150px; overflow: hidden; animation: pop 0.6s ease;}
-.blur {filter: blur(5px); transition: 0.3s;}
-.blur:hover {filter: none;}
-.reply {color: white; padding: 12px; border-radius: 18px 18px 4px 18px; margin: 0 0 10px 30px; font-size: 14px; font-weight: 600; animation: pop 1s ease;}
-.stamp {text-align: center; font-size: 28px; font-weight: 900; border: 5px solid; border-radius: 12px; padding: 6px; margin: 14px 20px; transform: rotate(-12deg); animation: slam 0.7s ease 0.5s both;}
-@keyframes pop {from {opacity: 0; transform: translateY(30px) scale(0.6);}}
-@keyframes slam {from {opacity: 0; transform: scale(3) rotate(-12deg);}}
-.stTextArea textarea {background: #10183a; color: white; caret-color: white; border: 2px solid #6d7cff; border-radius: 20px;}
-.stButton button {background: linear-gradient(180deg, #7c3aed, #5b21b6); border: none; border-radius: 30px; width: 100%; box-shadow: 0 5px 0 #2e1065;}
-.stButton button:active {transform: translateY(4px); box-shadow: 0 1px 0 #2e1065;}
-.card {background: #ffffff12; border: 1px solid #ffffff25; border-radius: 14px; padding: 10px 14px; margin: 8px 0; color: #eef2ff;}
+.stApp p, .stApp label, .stApp h3 {color: #dbe4ff !important;}
+.stTextArea textarea {background: #0c1530; color: white; caret-color: white; border: 1px solid #2b4a8b; border-radius: 14px;}
+.stButton button {background: linear-gradient(180deg, #2f7df6, #1d55c4); border: none; border-radius: 12px; width: 100%; box-shadow: 0 5px 0 #0f2f73, 0 10px 20px #0008;}
+.stButton button:active {transform: translateY(4px); box-shadow: 0 1px 0 #0f2f73;}
+.panel {background: linear-gradient(145deg, #ffffff14, #ffffff05); border: 1px solid #ffffff22; border-radius: 16px; padding: 14px 18px; margin: 10px 0; color: #dbe4ff; box-shadow: 0 14px 30px #0009; transform: perspective(700px) rotateX(5deg); transition: 0.3s;}
+.panel:hover {transform: perspective(700px) rotateX(0) translateY(-4px);}
+.track {height: 10px; background: #ffffff18; border-radius: 10px; margin-top: 8px;}
+.fill {height: 10px; border-radius: 10px;}
+.alert {border-radius: 14px; padding: 16px 18px; margin: 10px 0; color: #ffffff; font-size: 17px; font-weight: 700; box-shadow: 0 10px 25px #0009;}
 </style>""", unsafe_allow_html=True)
+
+GLOBE = """<body style="margin:0;background:transparent;font-family:Segoe UI,sans-serif;text-align:center;color:white;overflow:hidden">
+<div style="font-size:30px;font-weight:800;letter-spacing:6px">SCAM SHIELD</div>
+<canvas id="g"></canvas>
+<div style="color:__C__;font-weight:600;letter-spacing:2px">__T__</div>
+<script>
+const c=document.getElementById('g'),x=c.getContext('2d'),C='__C__';
+let W,H=280,a=0,tilt=-0.35;
+function size(){W=c.width=innerWidth;c.height=H} size(); onresize=size;
+onpointermove=e=>tilt=(e.clientY/300-0.5)*1.4;
+const pts=[];
+for(let i=0;i<600;i++){const y=1-2*(i+0.5)/600,r=Math.sqrt(1-y*y),k=i*2.39996;pts.push([Math.cos(k)*r,y,Math.sin(k)*r])}
+const tags=['PHISHING','OTP FRAUD','BULLYING','FAKE PRIZE'];
+function project(X,Y,Z,rot){const R=Math.min(105,W*0.24);
+const X1=X*Math.cos(rot)-Z*Math.sin(rot),Z1=X*Math.sin(rot)+Z*Math.cos(rot);
+const Y1=Y*Math.cos(tilt)-Z1*Math.sin(tilt),Z2=Y*Math.sin(tilt)+Z1*Math.cos(tilt),s=3/(3+Z2);
+return [W/2+X1*R*s,H/2+Y1*R*s,Z2,s]}
+function draw(){x.clearRect(0,0,W,H);a+=0.006;
+for(const q of pts){const [px,py,z,s]=project(...q,a);x.globalAlpha=Math.max(0.1,(1-z)/2);x.fillStyle=C;x.beginPath();x.arc(px,py,1.7*s,0,7);x.fill()}
+x.globalAlpha=1;x.shadowColor=C;x.shadowBlur=25;x.fillStyle=C;x.beginPath();
+const m=W/2,n=H/2;x.moveTo(m,n-34);x.lineTo(m+28,n-22);x.quadraticCurveTo(m+27,n+20,m,n+36);x.quadraticCurveTo(m-27,n+20,m-28,n-22);x.closePath();x.fill();
+x.shadowBlur=0;x.strokeStyle='white';x.lineWidth=5;x.beginPath();x.moveTo(m-11,n);x.lineTo(m-3,n+9);x.lineTo(m+13,n-9);x.stroke();
+tags.forEach((t,i)=>{const k=a*1.6+i*1.57;const [px,py,z,s]=project(1.45*Math.cos(k),0,1.45*Math.sin(k),0);
+x.globalAlpha=Math.max(0.2,(1.5-z)/2.5);x.font='bold '+Math.round(11*s)+'px Segoe UI';x.textAlign='center';x.fillStyle='white';x.fillText(t,px,py)});
+x.globalAlpha=1;requestAnimationFrame(draw)}
+draw();
+</script></body>"""
 
 @st.cache_resource
 def load():
@@ -33,56 +51,57 @@ scam, bully = load()
 db = sqlite3.connect("history.db")
 db.execute("CREATE TABLE IF NOT EXISTS history (message TEXT, result TEXT)")
 
-st.markdown('<div class="title">🛡️ SCAM SHIELD</div>', unsafe_allow_html=True)
-phone = st.empty()
+hero = st.empty()
+color, status = "#38bdf8", "SYSTEM READY"
 
 def fill(text):
     st.session_state.msg = text
 
 c1, c2, c3 = st.columns(3)
-c1.button("🎣 Scam", on_click=fill, args=("Congratulations! You have won a free prize. Call now to claim",))
-c2.button("😠 Bully", on_click=fill, args=("You are so stupid, nobody likes you",))
-c3.button("😊 Safe", on_click=fill, args=("See you at college tomorrow",))
+c1.button("Scam sample", on_click=fill, args=("Congratulations! You have won a free prize. Call now to claim",))
+c2.button("Bully sample", on_click=fill, args=("You are so stupid, nobody likes you",))
+c3.button("Safe sample", on_click=fill, args=("See you at college tomorrow",))
 
-msg = st.text_area("Paste your message (English)", key="msg", height=110)
+msg = st.text_area("Paste your message (English)", key="msg", height=120)
 
 def score(model, label):
     i = list(model.classes_).index(label)
     return round(model.predict_proba([msg])[0][i] * 100)
 
-def reply(text, color):
-    return f'<div class="reply" style="background:{color}">{text}</div>'
+def meter(title, value):
+    c = "#ff4d6d" if value >= 50 else "#2dd4a7"
+    st.markdown(f'<div class="panel"><b>{title}</b> <span style="float:right;color:{c}">{value}%</span><div class="track"><div class="fill" style="width:{value}%;background:{c}"></div></div></div>', unsafe_allow_html=True)
 
-chat = '<div class="bubble">👋 Hi! Paste a message below and I will check it.</div>'
+def alert(text, background):
+    st.markdown(f'<div class="alert" style="background:{background}">{text}</div>', unsafe_allow_html=True)
 
-if st.button("🔍 ANALYZE MESSAGE") and msg.strip():
+if st.button("ANALYZE MESSAGE") and msg.strip():
     s, b = score(scam, "scam"), score(bully, "bullying")
+    meter("Scam risk score", s)
+    meter("Bullying risk score", b)
+
     found = []
-    replies = ""
     if s >= 50:
         found.append("Scam")
-        replies += reply("🚨 Scam! Do not click links or share OTP. Call 1930.", "#b91c1c")
+        alert("🚨 SCAM DETECTED! Do not click links or share OTP. Call 1930.", "#b91c1c")
     if b >= 50:
         found.append("Bullying")
-        replies += reply("⚠️ Bullying! Do not reply. Block and take a screenshot.", "#c2410c")
-    if not found:
-        replies = reply("✅ This message looks safe.", "#047857")
+        alert("⚠️ BULLYING DETECTED! Do not reply. Block the sender and take a screenshot.", "#c2410c")
 
-    text = html.escape(msg).replace("\n", " ").replace("$", "&#36;")
-    blur = "blur" if found else ""
-    word, color = ("DANGER", "#ff4d6d") if found else ("SAFE", "#2dd4a7")
-    chat = f'<div class="bubble {blur}">{text}</div>{replies}<div class="stamp" style="color:{color}">{word}</div><div class="card">Scam risk: {s}% · Bullying risk: {b}%</div>'
+    if found:
+        color, status = "#ff4d6d", "THREAT DETECTED"
+        st.markdown("Report: https://cybercrime.gov.in")
+    else:
+        color, status = "#2dd4a7", "MESSAGE SAFE"
+        alert("✅ This message looks safe", "#047857")
 
     db.execute("INSERT INTO history VALUES (?, ?)", ("[hidden]" if found else msg, ", ".join(found) or "Safe"))
     db.commit()
 
-    if found:
-        st.markdown("📢 Report: https://cybercrime.gov.in")
+with hero:
+    st.iframe(GLOBE.replace("__C__", color).replace("__T__", status), height=360)
 
-phone.markdown(f'<div class="scene"><div class="phone"><div class="top">💬 Message Guard</div><div class="chat">{chat}</div></div></div>', unsafe_allow_html=True)
-
-st.subheader("📜 Recent checks")
-for m, r in db.execute("SELECT message, result FROM history ORDER BY rowid DESC LIMIT 5"):
-    icon = "✅" if r == "Safe" else "🚫"
-    safe_text = html.escape(m).replace("\n", " ").replace("$", "&#36;")
-    st.markdown(f'<div class="card">{icon} <b>{r}</b> · {safe_text}</div>', unsafe_allow_html=True)
+st.subheader("Recent checks")
+for m, r in db.execute("SELECT message, result FROM history ORDER BY rowid DESC LIMIT 6"):
+    c = "#2dd4a7" if r == "Safe" else "#ff4d6d"
+    st.markdown(f'<div class="panel" style="border-left: 5px solid {c}"><b>{r}</b> · {html.escape(m)}</div>', unsafe_allow_html=True)
