@@ -13,6 +13,7 @@ st.markdown("""<style>
 .panel:hover {transform: perspective(700px) rotateX(0) translateY(-4px);}
 .track {height: 10px; background: #ffffff18; border-radius: 10px; margin-top: 8px;}
 .fill {height: 10px; border-radius: 10px;}
+.alert {border-radius: 14px; padding: 16px 18px; margin: 10px 0; color: #ffffff; font-size: 17px; font-weight: 700; box-shadow: 0 10px 25px #0009;}
 </style>""", unsafe_allow_html=True)
 
 GLOBE = """<body style="margin:0;background:transparent;font-family:Segoe UI,sans-serif;text-align:center;color:white;overflow:hidden">
@@ -71,6 +72,9 @@ def meter(title, value):
     c = "#ff4d6d" if value >= 50 else "#2dd4a7"
     st.markdown(f'<div class="panel"><b>{title}</b> <span style="float:right;color:{c}">{value}%</span><div class="track"><div class="fill" style="width:{value}%;background:{c}"></div></div></div>', unsafe_allow_html=True)
 
+def alert(text, background):
+    st.markdown(f'<div class="alert" style="background:{background}">{text}</div>', unsafe_allow_html=True)
+
 if st.button("ANALYZE MESSAGE") and msg.strip():
     s, b = score(scam, "scam"), score(bully, "bullying")
     meter("Scam risk score", s)
@@ -79,17 +83,17 @@ if st.button("ANALYZE MESSAGE") and msg.strip():
     found = []
     if s >= 50:
         found.append("Scam")
-        st.error("Scam detected. Do not click links or share OTP. Call 1930.")
+        alert("🚨 SCAM DETECTED! Do not click links or share OTP. Call 1930.", "#b91c1c")
     if b >= 50:
         found.append("Bullying")
-        st.warning("Bullying detected. Do not reply. Block the sender and take a screenshot.")
+        alert("⚠️ BULLYING DETECTED! Do not reply. Block the sender and take a screenshot.", "#c2410c")
 
     if found:
         color, status = "#ff4d6d", "THREAT DETECTED"
         st.markdown("Report: https://cybercrime.gov.in")
     else:
         color, status = "#2dd4a7", "MESSAGE SAFE"
-        st.success("This message looks safe")
+        alert("✅ This message looks safe", "#047857")
 
     db.execute("INSERT INTO history VALUES (?, ?)", ("[hidden]" if found else msg, ", ".join(found) or "Safe"))
     db.commit()
