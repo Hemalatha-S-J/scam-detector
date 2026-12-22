@@ -34,4 +34,70 @@ return [W/2+X1*R*s,H/2+Y1*R*s,Z2,s]}
 function draw(){x.clearRect(0,0,W,H);a+=0.006;
 for(const q of pts){const [px,py,z,s]=project(...q,a);x.globalAlpha=Math.max(0.1,(1-z)/2);x.fillStyle=C;x.beginPath();x.arc(px,py,1.7*s,0,7);x.fill()}
 x.globalAlpha=1;x.shadowColor=C;x.shadowBlur=25;x.fillStyle=C;x.beginPath();
-const m=W/2,n=H/2;x.moveTo(m,n-34);x.lineTo(m+28,n-22);x.quadraticCurveTo(m+27,n+20,m,n+36);x.quadraticCurve
+const m=W/2,n=H/2;x.moveTo(m,n-34);x.lineTo(m+28,n-22);x.quadraticCurveTo(m+27,n+20,m,n+36);x.quadraticCurveTo(m-27,n+20,m-28,n-22);x.closePath();x.fill();
+x.shadowBlur=0;x.strokeStyle='white';x.lineWidth=5;x.beginPath();x.moveTo(m-11,n);x.lineTo(m-3,n+9);x.lineTo(m+13,n-9);x.stroke();
+tags.forEach((t,i)=>{const k=a*1.6+i*1.57;const [px,py,z,s]=project(1.45*Math.cos(k),0,1.45*Math.sin(k),0);
+x.globalAlpha=Math.max(0.2,(1.5-z)/2.5);x.font='bold '+Math.round(11*s)+'px Segoe UI';x.textAlign='center';x.fillStyle='white';x.fillText(t,px,py)});
+x.globalAlpha=1;requestAnimationFrame(draw)}
+draw();
+</script></body>"""
+
+@st.cache_resource
+def load():
+    return joblib.load("scam_model.pkl"), joblib.load("bully_model.pkl")
+
+scam, bully = load()
+db = sqlite3.connect("history.db")
+db.execute("CREATE TABLE IF NOT EXISTS history (message TEXT, result TEXT)")
+
+hero = st.empty()
+color, status = "#38bdf8", "SYSTEM READY"
+
+def fill(text):
+    st.session_state.msg = text
+
+c1, c2, c3 = st.columns(3)
+c1.button("Scam sample", on_click=fill, args=("Congratulations! You have won a free prize. Call now to claim",))
+c2.button("Bully sample", on_click=fill, args=("You are so stupid, nobody likes you",))
+c3.button("Safe sample", on_click=fill, args=("See you at college tomorrow",))
+
+msg = st.text_area("Paste your message (English)", key="msg", height=120)
+
+def score(model, label):
+    i = list(model.classes_).index(label)
+    return round(model.predict_proba([msg])[0][i] * 100)
+
+def meter(title, value):
+    c = "#ff4d6d" if value >= 50 else "#2dd4a7"
+    st.markdown(f'<div class="panel"><b>{title}</b> <span style="float:right;color:{c}">{value}%</span><div class="track"><div class="fill" style="width:{value}%;background:{c}"></div></div></div>', unsafe_allow_html=True)
+
+if st.button("ANALYZE MESSAGE") and msg.strip():
+    s, b = score(scam, "scam"), score(bully, "bullying")
+    meter("Scam risk score", s)
+    meter("Bullying risk score", b)
+
+    found = []
+    if s >= 50:
+        found.append("Scam")
+        st.error("Scam detected. Do not click links or share OTP. Call 1930.")
+    if b >= 50:
+        found.append("Bullying")
+        st.warning("Bullying detected. Do not reply. Block the sender and take a screenshot.")
+
+    if found:
+        color, status = "#ff4d6d", "THREAT DETECTED"
+        st.markdown("Report: https://cybercrime.gov.in")
+    else:
+        color, status = "#2dd4a7", "MESSAGE SAFE"
+        st.success("This message looks safe")
+
+    db.execute("INSERT INTO history VALUES (?, ?)", ("[hidden]" if found else msg, ", ".join(found) or "Safe"))
+    db.commit()
+
+with hero:
+    st.iframe(GLOBE.replace("__C__", color).replace("__T__", status), height=360)
+
+st.subheader("Recent checks")
+for m, r in db.execute("SELECT message, result FROM history ORDER BY rowid DESC LIMIT 6"):
+    c = "#2dd4a7" if r == "Safe" else "#ff4d6d"
+    st.markdown(f'<div class="panel" style="border-left: 5px solid {c}"><b>{r}</b> · {html.escape(m)}</div>', unsafe_allow_html=True)
