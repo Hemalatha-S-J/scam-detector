@@ -3,21 +3,33 @@ import streamlit as st, joblib, sqlite3, html
 st.set_page_config(page_title="Scam Shield", page_icon="🛡️")
 
 st.markdown("""<style>
-.stApp {background: radial-gradient(circle at top, #2a1458, #070b1f 65%);}
+.stApp {background: radial-gradient(circle at top, #2a1458, #050818 65%);}
+.stApp::before {content: ""; position: fixed; left: -50%; bottom: 0; width: 200%; height: 45%; pointer-events: none; background-image: linear-gradient(#22d3ee33 1px, transparent 1px), linear-gradient(90deg, #22d3ee33 1px, transparent 1px); background-size: 40px 40px; transform: perspective(300px) rotateX(60deg); transform-origin: bottom;}
 [data-testid="stHeader"] {background: transparent;}
 .stApp p, .stApp label, .stApp h3 {color: #e6e9ff !important;}
-.hero {text-align: center; padding: 10px;}
-.shield {font-size: 70px; animation: float 3s ease-in-out infinite;}
-@keyframes float {50% {transform: translateY(-12px);}}
-.title {font-size: 42px; font-weight: 800; background: linear-gradient(90deg, #22d3ee, #c084fc, #f472b6); -webkit-background-clip: text; color: transparent;}
-.stTextArea textarea {background: #11163a; color: #ffffff; caret-color: #ffffff; border: 2px solid #22d3ee; border-radius: 16px;}
-.stButton button {background: linear-gradient(90deg, #0891b2, #9333ea); border: none; border-radius: 30px; width: 100%;}
-.stButton button:hover {box-shadow: 0 0 18px #22d3ee;}
-.cards {display: flex; gap: 14px; margin: 14px 0;}
-.card {flex: 1; text-align: center; background: #ffffff12; border: 1px solid #ffffff30; border-radius: 20px; padding: 16px;}
+.hero {text-align: center;}
+.scene {position: relative; height: 170px; perspective: 600px;}
+.shield {font-size: 80px; line-height: 170px; display: inline-block; animation: turn 4s linear infinite; filter: drop-shadow(0 0 25px #22d3ee);}
+.orbit {position: absolute; top: 15px; left: calc(50% - 75px); width: 150px; height: 150px; border: 3px dashed #22d3ee; border-radius: 50%; animation: orbit 6s linear infinite;}
+.orbit.two {border-color: #f472b6; animation: orbit2 9s linear infinite;}
+@keyframes turn {to {transform: rotateY(360deg);}}
+@keyframes orbit {from {transform: rotateX(72deg) rotateZ(0);} to {transform: rotateX(72deg) rotateZ(360deg);}}
+@keyframes orbit2 {from {transform: rotateY(68deg) rotateZ(0);} to {transform: rotateY(68deg) rotateZ(360deg);}}
+.title {font-size: 40px; font-weight: 900; color: #ffffff; letter-spacing: 3px; text-shadow: 1px 1px #22d3ee, 3px 3px #7c3aed, 5px 5px #4c1d95, 8px 8px 20px #000;}
+.stTextArea textarea {background: #11163a; color: white; caret-color: white; border: 2px solid #22d3ee; border-radius: 16px; box-shadow: 0 8px 25px #22d3ee44;}
+.stButton button {background: linear-gradient(90deg, #0891b2, #9333ea); border: none; border-radius: 16px; width: 100%; box-shadow: 0 6px 0 #3b0764;}
+.stButton button:active {transform: translateY(5px); box-shadow: 0 1px 0 #3b0764;}
+.cards {display: flex; gap: 12px; margin: 16px 0; perspective: 800px;}
+.card {flex: 1; text-align: center; background: linear-gradient(145deg, #ffffff20, #ffffff08); border: 1px solid #ffffff40; border-radius: 20px; padding: 16px; box-shadow: 0 15px 30px #0008; transform: rotateX(10deg); transition: 0.4s;}
+.card:hover {transform: rotateX(0) scale(1.05);}
 .ring {width: 110px; height: 110px; border-radius: 50%; margin: auto; display: flex; align-items: center; justify-content: center;}
 .ring span {width: 82px; height: 82px; border-radius: 50%; background: #11163a; color: white; font-size: 24px; font-weight: 700; display: flex; align-items: center; justify-content: center;}
-.row {background: #ffffff10; color: #e6e9ff; border-left: 5px solid; border-radius: 10px; padding: 10px 14px; margin: 8px 0;}
+.flip {flex: 1; height: 120px; perspective: 700px;}
+.inner {position: relative; height: 100%; transform-style: preserve-3d; transition: 0.7s;}
+.flip:hover .inner {transform: rotateY(180deg);}
+.face {position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; display: flex; align-items: center; justify-content: center; text-align: center; border-radius: 16px; padding: 8px; color: white; background: linear-gradient(145deg, #1e3a8a, #6d28d9); box-shadow: 0 10px 20px #0008;}
+.back {transform: rotateY(180deg); font-size: 13px; background: linear-gradient(145deg, #be185d, #7c2d12);}
+.row {background: #11163acc; color: #e6e9ff; border-left: 6px solid; border-radius: 12px; padding: 10px 14px; margin: 10px 0; box-shadow: 0 6px 12px #0007;}
 </style>""", unsafe_allow_html=True)
 
 scam = joblib.load("scam_model.pkl")
@@ -25,7 +37,12 @@ bully = joblib.load("bully_model.pkl")
 db = sqlite3.connect("history.db")
 db.execute("CREATE TABLE IF NOT EXISTS history (message TEXT, result TEXT)")
 
-st.markdown('<div class="hero"><div class="shield">🛡️</div><div class="title">SCAM SHIELD</div><p>Detect. Protect. Stay Safe.</p></div>', unsafe_allow_html=True)
+st.markdown('<div class="hero"><div class="scene"><div class="orbit"></div><div class="orbit two"></div><div class="shield">🛡️</div></div><div class="title">SCAM SHIELD</div><p>Detect. Protect. Stay Safe.</p></div>', unsafe_allow_html=True)
+
+def flip(front, back):
+    return f'<div class="flip"><div class="inner"><div class="face">{front}</div><div class="face back">{back}</div></div></div>'
+
+st.markdown('<div class="cards">' + flip("🎣<br>Fake Prize", "Real prizes never ask for money or OTP") + flip("🔗<br>Bad Links", "Check the website name before clicking") + flip("💬<br>Bullying", "Do not reply. Block and report") + '</div>', unsafe_allow_html=True)
 
 def fill(text):
     st.session_state.msg = text
